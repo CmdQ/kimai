@@ -2,7 +2,6 @@
 .github export-ignore
 assets export-ignore
 tests export-ignore
-.codecov.yml export-ignore
 .editorconfig export-ignore
 eslint.config.js export-ignore
 eslint.config.mjs export-ignore
