@@ -42,7 +42,7 @@ jobs:
                 uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
                 with:
                     php-version: ${{ matrix.php }}
-                    coverage: pcov
+                    coverage: none
                     extensions: ctype, gd, iconv, intl, ldap, mbstring, mysql, xml, zip
                     tools: cs2pr, symfony-cli
                 env:
@@ -79,28 +79,11 @@ jobs:
                     MAILER_URL: null://localhost
 
             -   name: Full test-suite
-                if: matrix.php != '8.5'
                 run: vendor/bin/phpunit tests/
                 env:
                     DATABASE_URL: mysql://root:kimai@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/kimai?charset=utf8mb4&serverVersion=8.0.35
                     APP_ENV: test
                     MAILER_URL: null://localhost
-
-            -   name: Full test-suite with coverage
-                if: matrix.php == '8.5'
-                run: vendor/bin/phpunit tests/ --coverage-clover=coverage.xml
-                env:
-                    DATABASE_URL: mysql://root:kimai@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/kimai?charset=utf8mb4&serverVersion=8.0.35
-                    APP_ENV: dev
-                    MAILER_URL: null://localhost
-
-            -   name: Upload code coverage
-                if: matrix.php == '8.5'
-                uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-                with:
-                    token: ${{ secrets.CODECOV_TOKEN }}
-                    files: ./coverage.xml
-                    fail_ci_if_error: true
 
             -   name: Run migrations on MySQL
                 run: |

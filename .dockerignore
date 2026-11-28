@@ -54,7 +54,6 @@ phpstan.neon
 phpstan-baseline.neon
 eslint.config.mjs
 .editorconfig
-.codecov.yml
 phpunit.xml
 phpunit.xml.dist
 package.json
