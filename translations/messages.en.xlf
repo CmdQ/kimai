@@ -314,6 +314,10 @@
         <source>Description</source>
         <target state="final">Description</target>
       </trans-unit>
+      <trans-unit id="uBavsXa" resname="help.timesheet_invoice_description">
+        <source>help.timesheet_invoice_description</source>
+        <target>On invoices that use this description, Kimai omits the first line containing only a period (.) and everything after it. No spaces around the period. The full description is still saved and may appear in exports or the API.</target>
+      </trans-unit>
       <trans-unit id="OJ.wI1U" resname="invoiceText">
         <source>invoiceText</source>
         <target>Billing information</target>

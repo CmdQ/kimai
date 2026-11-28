@@ -20,7 +20,7 @@ and so much more.
 
 ### Time-entry descriptions on invoices
 
-Put a single period (`.`) on its own line to omit the rest of that time entry’s description from the invoice. For example, only `Reviewed the draft.` appears on the invoice for this entry:
+For invoices that use time-entry descriptions, put a single period (`.`) on its own line to omit that line and everything after it. For example, only `Reviewed the draft.` appears on the invoice for this entry:
 
 ```text
 Reviewed the draft.
@@ -28,7 +28,9 @@ Reviewed the draft.
 Follow up next week.
 ```
 
-Only the first exact `.` line is a separator. A space before or after the period keeps that line on the invoice. This is **not a privacy feature**: Kimai keeps the full description, and exports, the API, or other invoice templates may still show it. Test your template with dummy text first.
+The first line containing exactly `.` is the separator. A period with a space before or after it is not a separator, and ordinary sentences ending in a period are unchanged.
+
+This is **not a privacy feature**. Kimai saves the full description, and exports, the API, or other invoice templates may still show it. Preview an invoice with dummy text before relying on the separator.
 
 ### Links
 

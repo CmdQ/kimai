@@ -199,6 +199,11 @@ class TimesheetControllerTest extends AbstractControllerBaseTestCase
         $this->request($client, '/timesheet/create');
         self::assertTrue($client->getResponse()->isSuccessful());
 
+        self::assertStringContainsString(
+            'the first line containing only a period (.)',
+            $client->getCrawler()->filter('.timesheet_edit_form_row_description')->text()
+        );
+
         $form = $client->getCrawler()->filter('form[name=timesheet_edit_form]')->form();
         $client->submit($form, [
             'timesheet_edit_form' => [
