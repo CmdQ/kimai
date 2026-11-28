@@ -314,6 +314,10 @@
         <source>Description</source>
         <target state="final">Beschreibung</target>
       </trans-unit>
+      <trans-unit id="uBavsXa" resname="help.timesheet_invoice_description">
+        <source>help.timesheet_invoice_description</source>
+        <target>Auf Rechnungen, die diese Beschreibung verwenden, lässt Kimai die erste Zeile, die nur einen Punkt (.) enthält, sowie alles danach weg. Keine Leerzeichen vor oder nach dem Punkt. Die vollständige Beschreibung wird dennoch gespeichert und kann in Exporten oder der API erscheinen.</target>
+      </trans-unit>
       <trans-unit id="OJ.wI1U" resname="invoiceText">
         <source>invoiceText</source>
         <target>Rechnungsinformationen</target>
