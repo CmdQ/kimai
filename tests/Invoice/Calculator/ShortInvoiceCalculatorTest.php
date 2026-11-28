@@ -25,6 +25,7 @@ use App\Repository\Query\InvoiceQuery;
 use App\Tests\Invoice\DebugFormatter;
 use App\Tests\Mocks\InvoiceModelFactoryFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass(ShortInvoiceCalculator::class)]
 #[CoversClass(AbstractMergedCalculator::class)]
@@ -260,5 +261,39 @@ class ShortInvoiceCalculatorTest extends AbstractCalculatorTestCase
     public function testDescriptionByTimesheet(): void
     {
         $this->assertDescription($this->getCalculator(), false, false);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, ?string}>
+     */
+    public static function getInvoiceDescriptions(): iterable
+    {
+        yield 'only the first separator counts' => [["Reviewed the draft.\n.\nFollow up.\n.\nMore notes."], 'Reviewed the draft.'];
+        yield 'keep CRLF and whitespace before the separator' => [["First\r\nSecond  \r\n\r\n.\r\nNote"], "First\r\nSecond  \r\n"];
+        yield 'separator at end' => [["Reviewed.\r\n."], 'Reviewed.'];
+        yield 'separator alone' => [['.'], null];
+        yield 'no exact separator' => [["Sentence.\n .\r\n. \n..\nNext.\n"], "Sentence.\n .\r\n. \n..\nNext.\n"];
+        yield 'filter before grouping' => [["0\n.\nNote", ".\r\nNote", 'Next entry'], '0' . PHP_EOL . 'Next entry'];
+    }
+
+    /**
+     * @param list<string> $descriptions
+     */
+    #[DataProvider('getInvoiceDescriptions')]
+    public function testInvoiceDescriptions(array $descriptions, ?string $expected): void
+    {
+        $model = (new InvoiceModelFactoryFactory($this))->create()->createModel(new DebugFormatter(), new Customer('Test'), new InvoiceTemplate(), new InvoiceQuery());
+        $timesheets = [];
+        foreach ($descriptions as $description) {
+            $timesheets[] = (new Timesheet())->setBegin(new \DateTime())->setDescription($description);
+        }
+        $model->addEntries($timesheets);
+
+        $calculator = $this->getCalculator();
+        $calculator->setModel($model);
+        self::assertSame($expected, $calculator->getEntries()[0]->getDescription());
+        foreach ($timesheets as $i => $timesheet) {
+            self::assertSame($descriptions[$i], $timesheet->getDescription());
+        }
     }
 }

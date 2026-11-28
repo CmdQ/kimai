@@ -72,12 +72,17 @@ abstract class AbstractMergedCalculator extends AbstractCalculator
             $invoiceItem->setEnd($entry->getEnd());
         }
 
-        if (!empty($entry->getDescription())) {
-            $description = '';
-            if (!empty($invoiceItem->getDescription())) {
-                $description = $invoiceItem->getDescription() . PHP_EOL;
+        $description = $entry->getDescription();
+        if ($entry instanceof Timesheet && $description !== null && preg_match('/(?:^|\r?\n)\.(?:\r?\n|\z)/', $description, $separator, PREG_OFFSET_CAPTURE) === 1) {
+            $description = substr($description, 0, $separator[0][1]);
+        }
+
+        if ($description !== null && $description !== '') {
+            $previous = $invoiceItem->getDescription();
+            if ($previous !== null && $previous !== '') {
+                $description = $previous . PHP_EOL . $description;
             }
-            $invoiceItem->setDescription($description . $entry->getDescription());
+            $invoiceItem->setDescription($description);
         }
 
         if (null === $invoiceItem->getActivity()) {
