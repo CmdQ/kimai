@@ -75,6 +75,22 @@ export default class KimaiDatePicker extends KimaiFormPlugin {
                 autoRefresh: true,
                 firstDay: FIRST_DOW, // Litepicker: 0 = Sunday, 1 = Monday
                 setup: (picker) => {
+                    const popup = picker.ui;
+                    const closeOnFocusMove = (event) => {
+                        // A mouse click inside the calendar can move focus elsewhere (e.g. a Bootstrap modal) before the click is handled.
+                        if (event.target === element || popup.contains(event.target) || popup.matches(':active')) {
+                            return;
+                        }
+
+                        // Litepicker restores its last selected date on hide, which can overwrite text being edited.
+                        const value = element.value;
+                        picker.hide();
+                        element.value = value;
+                    };
+                    picker.on('show', () => document.addEventListener('focusin', closeOnFocusMove));
+                    picker.on('hide', () => document.removeEventListener('focusin', closeOnFocusMove));
+                    picker.on('destroy', () => document.removeEventListener('focusin', closeOnFocusMove));
+
                     // nasty hack, because litepicker does not trigger change event on the input and the available
                     // event "selected" is triggered way to often, even when moving the cursor inside the input
                     // element (not even typing is necessary) and so we have to make sure that the manual "click" event
