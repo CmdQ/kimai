@@ -18,6 +18,18 @@ authentication via SAML/LDAP/Database, two-factor authentication (2FA) with TOTP
 user/customer/project specific rates, advanced search & filtering, money and time budgets, advanced reporting, support for [plugins](https://www.kimai.org/store/)
 and so much more.
 
+### Time-entry descriptions on invoices
+
+Put a single period (`.`) on its own line to omit the rest of that time entry’s description from the invoice. For example, only `Reviewed the draft.` appears on the invoice for this entry:
+
+```text
+Reviewed the draft.
+.
+Follow up next week.
+```
+
+Only the first exact `.` line is a separator. A space before or after the period keeps that line on the invoice. This is **not a privacy feature**: Kimai keeps the full description, and exports, the API, or other invoice templates may still show it. Test your template with dummy text first.
+
 ### Links
 
 - [Home](https://www.kimai.org) — Kimai project homepage
