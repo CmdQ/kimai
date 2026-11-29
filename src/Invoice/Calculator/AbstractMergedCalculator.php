@@ -74,7 +74,7 @@ abstract class AbstractMergedCalculator extends AbstractCalculator
 
         $description = $entry->getDescription();
         if ($entry instanceof Timesheet && $description !== null && preg_match('/(?:^|\r?\n)\.(?:\r?\n|\z)/', $description, $separator, PREG_OFFSET_CAPTURE) === 1) {
-            $description = substr($description, 0, $separator[0][1]);
+            $description = trim(substr($description, 0, $separator[0][1]));
         }
 
         if ($description !== null && $description !== '') {

@@ -269,11 +269,12 @@ class ShortInvoiceCalculatorTest extends AbstractCalculatorTestCase
     public static function getInvoiceDescriptions(): iterable
     {
         yield 'only the first separator counts' => [["Reviewed the draft.\n.\nFollow up.\n.\nMore notes."], 'Reviewed the draft.'];
-        yield 'keep CRLF and whitespace before the separator' => [["First\r\nSecond  \r\n\r\n.\r\nNote"], "First\r\nSecond  \r\n"];
+        yield 'trim whitespace around extracted prefix' => [["  First\r\nSecond  \r\n\r\n.\r\nNote"], "First\r\nSecond"];
         yield 'separator at end' => [["Reviewed.\r\n."], 'Reviewed.'];
         yield 'separator alone' => [['.'], null];
+        yield 'whitespace-only prefix before separator' => [[" \n.\nNote"], null];
         yield 'no exact separator' => [["Sentence.\n .\r\n. \n..\nNext.\n"], "Sentence.\n .\r\n. \n..\nNext.\n"];
-        yield 'filter before grouping' => [["0\n.\nNote", ".\r\nNote", 'Next entry'], '0' . PHP_EOL . 'Next entry'];
+        yield 'filter before grouping' => [["0\n.\nNote", " \n.\nNote", ".\r\nNote", 'Next entry'], '0' . PHP_EOL . 'Next entry'];
     }
 
     /**
