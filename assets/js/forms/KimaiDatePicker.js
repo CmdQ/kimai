@@ -166,6 +166,7 @@ export default class KimaiDatePicker extends KimaiFormPlugin {
             picker.setEndDate(dates[1].toJSDate());
         }
         picker.gotoDate(picker.getStartDate());
+        element.value = value;
     }
 
     prepareOptions(options)
