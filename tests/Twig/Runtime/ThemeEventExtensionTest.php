@@ -50,7 +50,7 @@ class ThemeEventExtensionTest extends TestCase
         ];
     }
 
-    protected function getSut(bool $hasListener = true): ThemeExtension
+    protected function getSut(bool $hasListener = true, array $settings = []): ThemeExtension
     {
         $dispatcher = $this->createMock(EventDispatcherInterface::class);
         $dispatcher->expects($hasListener ? $this->once() : $this->never())->method('dispatch');
@@ -63,7 +63,7 @@ class ThemeEventExtensionTest extends TestCase
 
         $configs = [];
         $loader = new TestConfigLoader($configs);
-        $configuration = SystemConfigurationFactory::create($loader, $this->getDefaultSettings());
+        $configuration = SystemConfigurationFactory::create($loader, array_replace_recursive($this->getDefaultSettings(), $settings));
 
         return new ThemeExtension($dispatcher, $translator, $configuration, $security);
     }
@@ -146,5 +146,177 @@ class ThemeEventExtensionTest extends TestCase
     {
         $sut = $this->getSut(false);
         self::assertEquals('Kimai', $sut->generateTitle());
+    }
+
+    public function testGetTimePresetsDefaultAndFullDayEquivalence(): void
+    {
+        $sut = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '00:00',
+                    'end' => '23:59',
+                ],
+            ],
+        ]);
+
+        $allDay = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sut->getTimePresets('UTC'));
+        $calendarFullDay = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sut->getTimePresets('UTC', true));
+
+        self::assertCount(96, $allDay);
+        self::assertSame('00:00', $allDay[0]);
+        self::assertSame('23:45', $allDay[95]);
+        self::assertSame($allDay, $calendarFullDay);
+
+        $sutWith24 = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '00:00',
+                    'end' => '24:00',
+                ],
+            ],
+        ]);
+        $calendarFullDay24 = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sutWith24->getTimePresets('UTC', true));
+        self::assertSame($allDay, $calendarFullDay24);
+    }
+
+    public function testGetTimePresetsWithCalendarTimeframe(): void
+    {
+        $sut = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '07:00',
+                    'end' => '20:00',
+                ],
+            ],
+        ]);
+
+        // Without opt-in, all-day presets remain unchanged
+        $unfiltered = $sut->getTimePresets('Europe/Berlin');
+        self::assertCount(96, $unfiltered);
+        self::assertSame('Europe/Berlin', $unfiltered[0]->getTimezone()->getName());
+
+        // With opt-in, presets are filtered inclusively to 07:00..20:00
+        $filtered = $sut->getTimePresets('Europe/Berlin', true);
+        $formatted = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $filtered);
+        self::assertCount(53, $formatted);
+        self::assertSame('07:00', $formatted[0]);
+        self::assertSame('20:00', $formatted[52]);
+        self::assertSame('Europe/Berlin', $filtered[0]->getTimezone()->getName());
+    }
+
+    public function testGetTimePresetsWithNonAlignedAndEmptyCalendarTimeframe(): void
+    {
+        $sut = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '07:07',
+                    'end' => '20:00',
+                ],
+            ],
+        ]);
+
+        $formatted = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sut->getTimePresets('UTC', true));
+        self::assertSame('07:15', $formatted[0]);
+        self::assertSame('20:00', $formatted[\count($formatted) - 1]);
+
+        $sutEmpty = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '07:01',
+                    'end' => '07:14',
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $sutEmpty->getTimePresets('UTC', true));
+    }
+
+    public function testGetTimePresetsWithSingleDigitHourAndSecondsBounds(): void
+    {
+        $sutSingleDigit = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '7:00',
+                    'end' => '20:00',
+                ],
+            ],
+        ]);
+
+        $singleDigit = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sutSingleDigit->getTimePresets('UTC', true));
+        self::assertCount(53, $singleDigit);
+        self::assertSame('07:00', $singleDigit[0]);
+        self::assertSame('20:00', $singleDigit[52]);
+
+        $sutSeconds = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '07:00:30',
+                    'end' => '20:00:30',
+                ],
+            ],
+        ]);
+
+        $withSeconds = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sutSeconds->getTimePresets('UTC', true));
+        self::assertSame('07:15', $withSeconds[0]);
+        self::assertSame('20:00', $withSeconds[\count($withSeconds) - 1]);
+    }
+
+    public function testGetTimePresetsAreDstSafeWallClockLabels(): void
+    {
+        $sut = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 15,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '02:00',
+                    'end' => '02:45',
+                ],
+            ],
+        ]);
+
+        $dstWindow = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sut->getTimePresets('Europe/Berlin', true));
+        self::assertSame(['02:00', '02:15', '02:30', '02:45'], $dstWindow);
+
+        $allDay = array_map(static fn (\DateTimeImmutable $dt): string => $dt->format('H:i'), $sut->getTimePresets('Europe/Berlin'));
+        self::assertCount(96, array_unique($allDay));
+    }
+
+    public function testGetTimePresetsDisabledWhenIncrementBelowFive(): void
+    {
+        $sut = $this->getSut(false, [
+            'timesheet' => [
+                'time_increment' => 1,
+            ],
+            'calendar' => [
+                'visibleHours' => [
+                    'begin' => '07:00',
+                    'end' => '20:00',
+                ],
+            ],
+        ]);
+
+        self::assertSame([], $sut->getTimePresets('UTC', true));
     }
 }

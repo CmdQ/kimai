@@ -124,7 +124,10 @@ final class ThemeExtension implements RuntimeExtensionInterface
         return (new Color())->getRandom($identifier);
     }
 
-    public function getTimePresets(string $timezone): array
+    /**
+     * @return array<\DateTimeImmutable>
+     */
+    public function getTimePresets(string $timezone, bool $useCalendarTimeframe = false): array
     {
         $intervalMinutes = $this->configuration->getTimesheetIncrementMinutes();
 
@@ -132,19 +135,41 @@ final class ThemeExtension implements RuntimeExtensionInterface
             return [];
         }
 
-        $maxMinutes = 24 * 60 - $intervalMinutes;
+        $maxGridMinutes = 24 * 60 - $intervalMinutes;
+        $minSeconds = 0;
+        $maxSeconds = $maxGridMinutes * 60;
 
-        $date = new \DateTimeImmutable('now', new \DateTimeZone($timezone));
-        $date = $date->setTime(0, 0, 0);
+        if ($useCalendarTimeframe) {
+            $minSeconds = $this->parseTimeToSeconds($this->configuration->getCalendarTimeframeBegin(), 0);
+            $maxSeconds = min($maxGridMinutes * 60, $this->parseTimeToSeconds($this->configuration->getCalendarTimeframeEnd(), 24 * 3600 - 1));
+        }
 
-        $presets = [$date];
+        // Fixed non-DST date so wall-clock preset labels do not shift on DST spring-forward days
+        $baseDate = new \DateTimeImmutable('2020-01-15 00:00:00', new \DateTimeZone($timezone));
+        $presets = [];
 
-        for ($minutes = $intervalMinutes; $minutes <= $maxMinutes; $minutes += $intervalMinutes) {
-            $date = $date->modify('+' . $intervalMinutes . ' minutes');
-
-            $presets[] = $date;
+        for ($minutes = 0; $minutes <= $maxGridMinutes; $minutes += $intervalMinutes) {
+            $seconds = $minutes * 60;
+            if ($seconds >= $minSeconds && $seconds <= $maxSeconds) {
+                $presets[] = $baseDate->setTime(intdiv($minutes, 60), $minutes % 60, 0);
+            }
         }
 
         return $presets;
+    }
+
+    private function parseTimeToSeconds(string $time, int $defaultSeconds): int
+    {
+        if (preg_match('/^(?:([01]?[0-9]|2[0-3]):([0-5][0-9])(?::([0-5][0-9]))?|(24:00(?::00)?))$/', $time, $matches) !== 1) {
+            return $defaultSeconds;
+        }
+
+        if (isset($matches[4])) {
+            return 24 * 3600;
+        }
+
+        $seconds = isset($matches[3]) ? (int) $matches[3] : 0;
+
+        return ((int) $matches[1]) * 3600 + ((int) $matches[2]) * 60 + $seconds;
     }
 }

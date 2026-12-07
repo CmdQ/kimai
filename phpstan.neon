@@ -2649,11 +2649,6 @@ parameters:
             path: src/Twig/Runtime/ThemeExtension.php
 
         -
-            message: "#^Method App\\\\Twig\\\\Runtime\\\\ThemeExtension\\:\\:getTimePresets\\(\\) return type has no value type specified in iterable type array\\.$#"
-            count: 1
-            path: src/Twig/Runtime/ThemeExtension.php
-
-        -
             message: "#^Method App\\\\Twig\\\\Runtime\\\\WidgetExtension\\:\\:renderWidget\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#"
             count: 1
             path: src/Twig/Runtime/WidgetExtension.php

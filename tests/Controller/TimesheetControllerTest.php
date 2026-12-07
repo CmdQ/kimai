@@ -1373,4 +1373,70 @@ class TimesheetControllerTest extends AbstractControllerBaseTestCase
         self::assertEquals($project->getId(), $reloaded->getProject()?->getId());
         self::assertEquals($activity->getId(), $reloaded->getActivity()?->getId());
     }
+
+    public function testTimePickerSuggestionsUseCalendarVisibleHoursAndAllowManualOutOfRangeEntry(): void
+    {
+        $client = $this->getClientForAuthenticatedUser();
+        $this->setSystemConfiguration('timesheet.time_increment', 15);
+        $this->setSystemConfiguration('calendar.visibleHours.begin', '07:00');
+        $this->setSystemConfiguration('calendar.visibleHours.end', '20:00');
+
+        $this->request($client, '/timesheet/create');
+        self::assertTrue($client->getResponse()->isSuccessful());
+
+        $crawler = $client->getCrawler();
+        $beginSuggestions = $crawler->filter('a[data-target="#timesheet_edit_form_begin_time"][data-value]')->extract(['data-value']);
+        $endSuggestions = $crawler->filter('a[data-target="#timesheet_edit_form_end_time"][data-value]')->extract(['data-value']);
+
+        self::assertNotEmpty($beginSuggestions);
+        self::assertCount(53, $beginSuggestions);
+        self::assertSame($beginSuggestions, $endSuggestions);
+        self::assertContains('7:00 AM', $beginSuggestions);
+        self::assertContains('8:00 PM', $beginSuggestions);
+        self::assertNotContains('12:00 AM', $beginSuggestions);
+        self::assertNotContains('6:45 AM', $beginSuggestions);
+        self::assertNotContains('8:15 PM', $beginSuggestions);
+        self::assertNotContains('11:45 PM', $beginSuggestions);
+
+        // Creating an entry with manually typed out-of-range times still succeeds
+        $form = $crawler->filter('form[name=timesheet_edit_form]')->form();
+        $client->submit($form, [
+            'timesheet_edit_form' => [
+                'begin_date' => '01/10/2025',
+                'begin_time' => '5:30 AM',
+                'end_time' => '10:15 PM',
+                'project' => 1,
+                'activity' => 1,
+            ]
+        ]);
+
+        $this->assertIsRedirect($client, $this->createUrl('/timesheet/'));
+        $em = $this->getEntityManager();
+        /** @var Timesheet $timesheet */
+        $timesheet = $em->getRepository(Timesheet::class)->findAll()[0];
+        self::assertSame('05:30', $timesheet->getBegin()?->format('H:i'));
+        self::assertSame('22:15', $timesheet->getEnd()?->format('H:i'));
+
+        // Reopening and editing the out-of-range entry keeps the existing values and allows saving out-of-range times
+        $this->request($client, '/timesheet/' . $timesheet->getId() . '/edit');
+        self::assertTrue($client->getResponse()->isSuccessful());
+        $editCrawler = $client->getCrawler();
+        $editForm = $editCrawler->filter('form[name=timesheet_edit_form]')->form();
+        self::assertSame('5:30 AM', $editCrawler->filter('#timesheet_edit_form_begin_time')->attr('value'));
+        self::assertSame('10:15 PM', $editCrawler->filter('#timesheet_edit_form_end_time')->attr('value'));
+
+        $client->submit($editForm, [
+            'timesheet_edit_form' => [
+                'begin_time' => '5:15 AM',
+                'end_time' => '10:45 PM',
+            ]
+        ]);
+        $this->assertIsRedirect($client, $this->createUrl('/timesheet/'));
+
+        $em->clear();
+        $reloaded = $em->getRepository(Timesheet::class)->find($timesheet->getId());
+        self::assertInstanceOf(Timesheet::class, $reloaded);
+        self::assertSame('05:15', $reloaded->getBegin()?->format('H:i'));
+        self::assertSame('22:45', $reloaded->getEnd()?->format('H:i'));
+    }
 }

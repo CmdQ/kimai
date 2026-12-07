@@ -185,6 +185,7 @@ class TimesheetEditForm extends AbstractType
         $builder->add('begin_time', TimePickerType::class, array_merge($timeOptions, [
             'label' => 'starttime',
             'mapped' => false,
+            'use_calendar_timeframe' => true,
             'constraints' => [
                 new NotBlank()
             ]
@@ -242,7 +243,8 @@ class TimesheetEditForm extends AbstractType
         $builder->add('end_time', TimePickerType::class, array_merge($dateTimeOptions, [
             'required' => false,
             'label' => 'endtime',
-            'mapped' => false
+            'mapped' => false,
+            'use_calendar_timeframe' => true,
         ]));
 
         $builder->addEventListener(
