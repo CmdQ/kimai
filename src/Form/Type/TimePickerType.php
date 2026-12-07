@@ -35,8 +35,11 @@ final class TimePickerType extends AbstractType
             'locale' => \Locale::getDefault(),
             'model_timezone' => date_default_timezone_get(),
             'view_timezone' => date_default_timezone_get(),
-            'block_prefix' => 'time'
+            'block_prefix' => 'time',
+            'use_calendar_timeframe' => false,
         ]);
+
+        $resolver->setAllowedTypes('use_calendar_timeframe', 'bool');
 
         $resolver->setDefault('time_format', function (Options $options): string {
             // We used the configured time format via "getTimeFormat()" for entering times before, but it caused issues.
@@ -60,6 +63,7 @@ final class TimePickerType extends AbstractType
         $view->vars['format'] = $options['format'];
         $view->vars['time_format'] = $options['time_format'];
         $view->vars['js_format'] = (new JavascriptFormatConverter())->convert($options['time_format']); // @phpstan-ignore argument.type
+        $view->vars['use_calendar_timeframe'] = $options['use_calendar_timeframe'];
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void

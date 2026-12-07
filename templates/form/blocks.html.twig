@@ -167,7 +167,7 @@
     <div class="input-group">
         <a class="btn" href="#" data-form-widget="date-now" data-format="{{ js_format }}" data-target="{{ id }}">{{ icon('clock') }}</a>
         {{ block('form_widget_simple') }}
-        {% set time_presets = form_time_presets(app.user.timezone) %}
+        {% set time_presets = form_time_presets(app.user.timezone, use_calendar_timeframe|default(false)) %}
         {% if time_presets|length > 0 and form.vars.disabled is same as (false) %}
         <button type="button" class="btn dropdown-toggle dropdown-toggle-split btn-duration-preset" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"></button>
         <div class="dropdown-menu dropdown-menu-end pre-scrollable">
